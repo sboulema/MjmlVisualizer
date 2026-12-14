@@ -7,11 +7,14 @@ on:
       - 'feature/**'
   pull_request:
 
+permissions:
+  contents: read
+
 env:
   version: '2.0.${{ github.run_number }}'
   dotnetVersion: '8'
-  repoUrl: ${{ github.server_url }}/${{ github.repository }}
   vsixPath: ${{ github.workspace }}/src/bin/Release/net8.0-windows8.0/MjmlVisualizer.vsix
+  artifactName: MjmlVisualizer
 
 jobs:
   build:
@@ -32,7 +35,7 @@ jobs:
       - name: Publish Build Artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: MjmlVisualizer
+          name: ${{ env.artifactName }}
           path: |
             ${{ env.vsixPath }}
             publish-manifest.json
@@ -44,6 +47,9 @@ jobs:
     needs: build
     runs-on: windows-latest
     environment: Release
+    permissions:
+      contents: write   # tag + GitHub release
+      id-token: write   # OIDC trusted publishing to the Marketplace
     steps:
       - name: Download artifact
         uses: actions/download-artifact@v8
@@ -71,7 +77,7 @@ jobs:
         with:
           extension-file: ${{ env.vsixPath }}
           publish-manifest-file: publish-manifest.json
-          personal-access-code: ${{ secrets.VS_PUBLISHER_ACCESS_TOKEN }}
+          oidc: true
 
       - name: Publish to Open VSIX Gallery
         uses: madskristensen/publish-vsixgallery@v1
